@@ -7,7 +7,7 @@ import { FormulariosBienvenida } from "./formularios";
 export const metadata: Metadata = { title: "Bienvenida" };
 
 export default async function Bienvenida() {
-  const { miembro } = await sesionActual();
+  const { usuario, miembro } = await sesionActual();
   if (miembro) redirect("/docente");
 
   return (
@@ -20,7 +20,10 @@ export default async function Bienvenida() {
         </p>
       </header>
       <FormulariosBienvenida />
-      <form action={salir}>
+      <form action={salir} className="flex flex-col gap-2 text-center">
+        <p className="text-sm text-tinta-suave">
+          Entraste como <strong className="font-semibold text-tinta">{usuario?.email}</strong>
+        </p>
         <button type="submit" className="w-full text-center font-bold text-tinta-suave underline">
           Salir
         </button>

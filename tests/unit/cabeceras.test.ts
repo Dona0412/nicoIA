@@ -43,6 +43,8 @@ describe("construirCsp", () => {
     expect(dev.get("script-src")).toContain("'unsafe-eval'");
     expect(dev.get("connect-src")).toContain("ws:");
     expect(dev.has("upgrade-insecure-requests")).toBe(false);
+    const local = directivas(construirCsp({ nonce: "abc123", esDesarrollo: false, esHttpLocal: true }));
+    expect(local.has("upgrade-insecure-requests")).toBe(false);
   });
 });
 

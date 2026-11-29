@@ -11,7 +11,9 @@ import { actualizarSesion } from "@/lib/supabase/proxy";
  */
 export async function proxy(request: NextRequest) {
   const nonce = generarNonce();
-  const csp = construirCsp({ nonce, esDesarrollo: process.env.NODE_ENV === "development" });
+  const { protocol, hostname } = request.nextUrl;
+  const esHttpLocal = protocol === "http:" && (hostname === "localhost" || hostname === "127.0.0.1");
+  const csp = construirCsp({ nonce, esDesarrollo: process.env.NODE_ENV === "development", esHttpLocal });
 
   // Next.js lee la CSP de la request para ponerle el nonce a sus propios scripts.
   const cabecerasRequest = new Headers(request.headers);

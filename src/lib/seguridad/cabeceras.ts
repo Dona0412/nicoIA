@@ -9,10 +9,16 @@
 export interface OpcionesCsp {
   nonce: string;
   esDesarrollo: boolean;
+  /**
+   * La página se sirve por http://localhost (build de producción en los e2e).
+   * Safari no exime a localhost de upgrade-insecure-requests: pediría los scripts
+   * por https y la página nunca se hidrataría.
+   */
+  esHttpLocal?: boolean;
 }
 
 /** Content Security Policy estricta basada en nonce + 'strict-dynamic'. */
-export function construirCsp({ nonce, esDesarrollo }: OpcionesCsp): string {
+export function construirCsp({ nonce, esDesarrollo, esHttpLocal = false }: OpcionesCsp): string {
   const directivas: Record<string, string[]> = {
     "default-src": ["'self'"],
     // En desarrollo React necesita 'unsafe-eval' para reconstruir stacks de error.
@@ -40,7 +46,7 @@ export function construirCsp({ nonce, esDesarrollo }: OpcionesCsp): string {
   };
 
   const partes = Object.entries(directivas).map(([nombre, valores]) => `${nombre} ${valores.join(" ")}`);
-  if (!esDesarrollo) partes.push("upgrade-insecure-requests");
+  if (!esDesarrollo && !esHttpLocal) partes.push("upgrade-insecure-requests");
   return partes.join("; ");
 }
 
