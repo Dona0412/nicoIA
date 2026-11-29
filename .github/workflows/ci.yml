@@ -1,0 +1,83 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Permisos mínimos para el token del workflow.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  calidad:
+    name: Lint, tipos, formato, tests unitarios y auditoría
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run format:check
+      - run: npm test
+      - name: Auditoría de dependencias
+        run: npm audit --audit-level=high
+
+  integracion:
+    name: RLS, build y end-to-end
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: calidad
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+
+      - name: Levantar Supabase local (aplica las migraciones)
+        run: npm run db:start
+
+      - name: Generar .env.local para Supabase local
+        run: npm run env:local
+
+      - name: Tests de Row Level Security
+        run: |
+          set -a; . ./.env.local; set +a
+          npm run test:rls
+
+      - name: Build de producción
+        run: npm run build
+
+      - name: Instalar navegadores de Playwright
+        run: npx playwright install --with-deps chromium webkit
+
+      - name: Tests end-to-end (Chrome y Safari en celular)
+        run: |
+          set -a; . ./.env.local; set +a
+          npm run test:e2e
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
+
+      - name: Apagar Supabase
+        if: always()
+        run: npm run db:stop
