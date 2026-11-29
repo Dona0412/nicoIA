@@ -47,9 +47,11 @@ en http://localhost:54324.
 
 Para probar a mano:
 
-1. Entrá a http://localhost:3000 → "Soy una persona adulta" → "Creala acá".
-2. Registrate. Abrí Mailpit, buscá "Confirmá tu email" y tocá el botón.
-3. Llegás al panel. Tocá "Salir" y volvé a entrar con contraseña o con "Con un link por email".
+1. Entrá a http://localhost:3000 → "Soy docente" → "Creala acá" y registrate.
+2. Abrí Mailpit, buscá "Confirmá tu email" y tocá el botón.
+3. Creá la organización, un aula, un par de alumnos y un texto (pegado), y asignalo al aula.
+4. En la ficha del aula tocá "Abrir modo aula": es la pantalla que usa el chico en la tablet o el celular.
+   El micrófono necesita https o localhost; si no hay voz, el chico toca cada palabra.
 
 ## Tests
 
