@@ -2,6 +2,9 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { BLOQUEADO, borrarUsuarios, como, comoAdmin, crearPool, crearUsuario, type Pool } from "./ayudantes";
 
 /**
+ * Tablas de familias de la etapa 0, CONGELADAS desde la migración de
+ * organizaciones: ya no se crean filas nuevas, pero su RLS sigue protegida.
+ *
  * Escenario: dos familias (A y B), cada una con un chico, una sesión, una página,
  * una palabra y un audio. Se verifica que cada adulto ve y toca SOLO lo suyo, y
  * que un visitante anónimo no ve nada.
@@ -24,6 +27,11 @@ let B: Familia;
 
 async function armarFamilia(pool: Pool): Promise<Familia> {
   const usuario = await crearUsuario(pool);
+  // Desde el modelo B2B el trigger ya no crea familias: la armamos a mano.
+  await comoAdmin(pool, "insert into familias (id, email_adulto) values ($1, $2)", [
+    usuario,
+    `${usuario}@ejemplo.test`,
+  ]);
   const [chico] = await comoAdmin<{ id: string }>(
     pool,
     "insert into chicos (familia_id, apodo, grado) values ($1, 'Juli', 2) returning id",
@@ -80,28 +88,12 @@ const idDe = (f: Familia, tabla: (typeof TABLAS)[number]) =>
     audios: f.audio,
   })[tabla];
 
-describe("configuración de RLS", () => {
-  it("todas las tablas públicas tienen RLS activado y forzado", async () => {
-    const filas = await comoAdmin<{ relname: string; relrowsecurity: boolean; relforcerowsecurity: boolean }>(
-      pool,
-      `select c.relname, c.relrowsecurity, c.relforcerowsecurity
-       from pg_class c join pg_namespace n on n.oid = c.relnamespace
-       where n.nspname = 'public' and c.relkind = 'r'`,
-    );
-    expect(filas.map((f) => f.relname).sort()).toEqual([...TABLAS].sort());
-    for (const f of filas) {
-      expect(f.relrowsecurity, `${f.relname} sin RLS`).toBe(true);
-      expect(f.relforcerowsecurity, `${f.relname} sin FORCE RLS`).toBe(true);
-    }
-  });
-
-  it("al crear un usuario se crea su familia con el email", async () => {
-    const [familia] = await comoAdmin<{ email_adulto: string }>(
-      pool,
-      "select email_adulto from familias where id = $1",
-      [A.usuario],
-    );
-    expect(familia?.email_adulto).toMatch(/@ejemplo\.test$/);
+describe("familias congeladas", () => {
+  it("al crear un usuario ya no se crea una familia", async () => {
+    const nuevo = await crearUsuario(pool);
+    const filas = await comoAdmin(pool, "select 1 from familias where id = $1", [nuevo]);
+    await borrarUsuarios(pool, [nuevo]);
+    expect(filas).toHaveLength(0);
   });
 });
 

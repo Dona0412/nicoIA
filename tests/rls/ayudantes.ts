@@ -23,7 +23,7 @@ export function crearPool() {
 
 export type Pool = pg.Pool;
 
-/** Crea un usuario en auth.users (el trigger crea su familia) y devuelve su id. */
+/** Crea un usuario en auth.users y devuelve su id. */
 export async function crearUsuario(pool: Pool, email = `test-${randomUUID()}@ejemplo.test`): Promise<string> {
   const id = randomUUID();
   await pool.query(
