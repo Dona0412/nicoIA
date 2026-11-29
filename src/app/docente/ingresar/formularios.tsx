@@ -4,7 +4,7 @@ import { useActionState, useState } from "react";
 import { Aviso } from "@/componentes/aviso";
 import { BotonEnviar } from "@/componentes/boton-enviar";
 import { Campo } from "@/componentes/campo";
-import { ingresarConContrasena, ingresarConMagicLink, type EstadoFormulario } from "../acciones";
+import { ingresarConContrasena, ingresarConMagicLink, type EstadoFormulario } from "../acciones-auth";
 
 const inicial: EstadoFormulario = { estado: "inicial" };
 

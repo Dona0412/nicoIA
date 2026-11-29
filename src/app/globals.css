@@ -11,6 +11,22 @@
   --color-rojo: #a3201b;
   --color-borde: #d9c6ad;
   --font-sans: var(--font-nunito), ui-rounded, "Segoe UI", system-ui, sans-serif;
+
+  /* Modo aula (pantallas del chico): la paleta del prototipo. */
+  --color-cielo: #dff2fc;
+  --color-cielo-oscuro: #9fd3ee;
+  --color-tinta-nico: #1e2b45;
+  --color-tinta-nico-suave: #4a5876;
+  --color-coral: #e5482a;
+  --color-coral-oscuro: #b3321a;
+  --color-sol: #ffc83d;
+  --color-sol-oscuro: #e9a800;
+  --color-hoja-suave: #d9f5e2;
+  --color-hoja-oscuro: #146c35;
+  --color-pista: #fff1c2;
+  --font-nico: var(--font-nunito), ui-rounded, system-ui, sans-serif;
+  /* Andika: diseñada para lectores que empiezan (a y g de una sola panza, I con serifas). */
+  --font-lectura: var(--font-andika), var(--font-nunito), ui-rounded, sans-serif;
 }
 
 html {

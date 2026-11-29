@@ -12,7 +12,7 @@ import {
 } from "@/lib/validacion/auth";
 
 /**
- * Server Actions del login del adulto.
+ * Server Actions del login del docente.
  *
  * CSRF: Next.js solo acepta Server Actions por POST y compara el Origin con el
  * Host, así que un sitio ajeno no puede dispararlas. Las cookies de sesión de
@@ -83,7 +83,7 @@ export async function ingresarConContrasena(
     };
   }
 
-  redirect("/adulto");
+  redirect("/docente");
 }
 
 export async function ingresarConMagicLink(
@@ -99,7 +99,7 @@ export async function ingresarConMagicLink(
   }
 
   const supabase = await crearClienteServidor();
-  // shouldCreateUser: false → las cuentas solo se crean desde /adulto/registro.
+  // shouldCreateUser: false → las cuentas solo se crean desde /docente/registro.
   // Ignoramos el error a propósito para no revelar qué emails están registrados.
   await supabase.auth.signInWithOtp({ email: datos.data.email, options: { shouldCreateUser: false } });
 
@@ -147,5 +147,5 @@ export async function registrarse(_previo: EstadoFormulario, formData: FormData)
 export async function salir(): Promise<void> {
   const supabase = await crearClienteServidor();
   await supabase.auth.signOut();
-  redirect("/adulto/ingresar");
+  redirect("/docente/ingresar");
 }

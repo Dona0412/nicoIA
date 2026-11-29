@@ -45,7 +45,7 @@ export function vigilarCsp(page: Page): string[] {
 }
 
 export async function registrar(page: Page, email: string, contrasena: string) {
-  await page.goto("/adulto/registro");
+  await page.goto("/docente/registro");
   await page.getByLabel("Tu email").fill(email);
   await page.getByLabel("Elegí una contraseña").fill(contrasena);
   await page.getByLabel("Repetí la contraseña").fill(contrasena);

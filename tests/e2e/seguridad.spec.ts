@@ -30,7 +30,7 @@ test.describe("cabeceras de seguridad", () => {
 
   test("la página funciona sin violar la CSP", async ({ page }) => {
     const violaciones = vigilarCsp(page);
-    await page.goto("/adulto/ingresar");
+    await page.goto("/docente/ingresar");
     // Si la hidratación funciona, el botón de modo cambia el formulario.
     await page.getByRole("button", { name: "Con contraseña" }).click();
     await expect(page.getByLabel("Tu contraseña")).toBeVisible();

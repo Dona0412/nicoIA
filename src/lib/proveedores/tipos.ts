@@ -14,15 +14,19 @@
 export interface LineaDetectada {
   numero: number;
   texto: string;
+  /** Palabras que el modelo no pudo leer con seguridad (se resaltan para que el docente las revise). */
+  dudosas?: string[];
 }
+
+export type TipoMimeMaterial = "image/jpeg" | "image/png" | "image/webp" | "application/pdf";
 
 export interface VisionProvider {
   readonly nombre: string;
-  /** Extrae el texto de la foto recortada de una página, línea por línea. */
-  extraerTexto(imagen: {
-    datos: Uint8Array;
-    tipoMime: "image/jpeg" | "image/png" | "image/webp";
-  }): Promise<LineaDetectada[]>;
+  /** Extrae el texto de una foto o un PDF, línea por línea. */
+  extraerTexto(archivo: { datos: Uint8Array; tipoMime: TipoMimeMaterial }): Promise<{
+    titulo: string | null;
+    lineas: LineaDetectada[];
+  }>;
 }
 
 /** Credencial de corta duración para que el navegador haga streaming de audio. */

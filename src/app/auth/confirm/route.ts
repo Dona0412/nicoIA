@@ -12,14 +12,14 @@ export async function GET(request: NextRequest) {
     token_hash: request.nextUrl.searchParams.get("token_hash"),
     type: request.nextUrl.searchParams.get("type"),
   });
-  if (!datos.success) return NextResponse.redirect(new URL("/adulto/ingresar?error=link", request.url));
+  if (!datos.success) return NextResponse.redirect(new URL("/docente/ingresar?error=link", request.url));
 
   const supabase = await crearClienteServidor();
   const { error } = await supabase.auth.verifyOtp({
     token_hash: datos.data.token_hash,
     type: datos.data.type,
   });
-  if (error) return NextResponse.redirect(new URL("/adulto/ingresar?error=link", request.url));
+  if (error) return NextResponse.redirect(new URL("/docente/ingresar?error=link", request.url));
 
-  return NextResponse.redirect(new URL("/adulto", request.url));
+  return NextResponse.redirect(new URL("/docente", request.url));
 }

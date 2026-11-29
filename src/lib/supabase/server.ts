@@ -5,7 +5,7 @@ import { envServidor } from "@/lib/env";
 
 /**
  * Cliente de Supabase para Server Components, Server Actions y Route Handlers.
- * Usa la sesión del adulto guardada en cookies httpOnly; todas las consultas
+ * Usa la sesión del docente guardada en cookies httpOnly; todas las consultas
  * pasan por Row Level Security con el usuario logueado.
  */
 export async function crearClienteServidor() {

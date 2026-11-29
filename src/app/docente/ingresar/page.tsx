@@ -4,14 +4,14 @@ import { FormulariosIngreso } from "./formularios";
 
 export const metadata: Metadata = { title: "Entrar" };
 
-export default async function Ingresar({ searchParams }: PageProps<"/adulto/ingresar">) {
+export default async function Ingresar({ searchParams }: PageProps<"/docente/ingresar">) {
   const { error } = await searchParams;
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-8 p-6">
       <header className="flex flex-col gap-2">
-        <h1 className="text-3xl font-extrabold">Entrar como persona adulta</h1>
+        <h1 className="text-3xl font-extrabold">Entrar como docente</h1>
         <p className="text-lg text-tinta-suave">
-          Desde acá vas a ver cómo viene leyendo tu chico y cambiar los ajustes.
+          Desde acá armás tus aulas, cargás las lecturas y ves cómo vienen leyendo tus alumnos.
         </p>
       </header>
       {error === "link" && (
@@ -25,7 +25,7 @@ export default async function Ingresar({ searchParams }: PageProps<"/adulto/ingr
       <FormulariosIngreso />
       <p className="text-center text-lg">
         ¿Todavía no tenés cuenta?{" "}
-        <Link href="/adulto/registro" className="font-bold text-naranja-oscuro underline underline-offset-4">
+        <Link href="/docente/registro" className="font-bold text-naranja-oscuro underline underline-offset-4">
           Creala acá
         </Link>
       </p>

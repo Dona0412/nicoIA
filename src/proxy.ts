@@ -6,7 +6,8 @@ import { actualizarSesion } from "@/lib/supabase/proxy";
  * Corre antes de cada página:
  *  1. Genera un nonce nuevo y arma la Content Security Policy.
  *  2. Refresca la sesión de Supabase del adulto.
- *  3. Protege las rutas de /adulto (salvo ingresar y registro).
+ *  3. Protege las rutas del docente (/docente, salvo ingresar y registro) y el
+ *     modo aula (/aula), que usa la sesión del docente que abrió la tablet.
  */
 export async function proxy(request: NextRequest) {
   const nonce = generarNonce();
@@ -20,15 +21,16 @@ export async function proxy(request: NextRequest) {
   const { respuesta, usuario } = await actualizarSesion(request, cabecerasRequest);
 
   const { pathname } = request.nextUrl;
-  const esRutaPublicaDeAdulto = pathname === "/adulto/ingresar" || pathname === "/adulto/registro";
+  const esRutaPublica = pathname === "/docente/ingresar" || pathname === "/docente/registro";
+  const esRutaProtegida = /^\/(docente|aula)(\/|$)/.test(pathname) && !esRutaPublica;
   let salida: NextResponse = respuesta;
 
-  if (pathname.startsWith("/adulto") && !esRutaPublicaDeAdulto && !usuario) {
-    salida = NextResponse.redirect(new URL("/adulto/ingresar", request.url));
+  if (esRutaProtegida && !usuario) {
+    salida = NextResponse.redirect(new URL("/docente/ingresar", request.url));
     // Conservar las cookies que haya actualizado Supabase.
     for (const cookie of respuesta.cookies.getAll()) salida.cookies.set(cookie);
-  } else if (esRutaPublicaDeAdulto && usuario) {
-    salida = NextResponse.redirect(new URL("/adulto", request.url));
+  } else if (esRutaPublica && usuario) {
+    salida = NextResponse.redirect(new URL("/docente", request.url));
     for (const cookie of respuesta.cookies.getAll()) salida.cookies.set(cookie);
   }
 

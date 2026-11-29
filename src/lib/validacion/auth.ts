@@ -30,8 +30,8 @@ export const esquemaRegistro = z
     email,
     contrasena: contrasenaNueva,
     repetirContrasena: z.string(),
-    // Confirmación de que quien se registra es mayor de edad y responsable del chico.
-    soyAdulto: z.literal("si", { error: "Confirmá que sos la persona adulta responsable." }),
+    // Confirmación de que quien se registra es mayor de edad y trabaja en educación.
+    soyAdulto: z.literal("si", { error: "Confirmá que sos mayor de edad y trabajás en educación." }),
   })
   .refine((d) => d.contrasena === d.repetirContrasena, {
     path: ["repetirContrasena"],

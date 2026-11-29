@@ -1,10 +1,32 @@
 # Leé con Nico
 
-Tutor de lectura con IA para chicos de 6 a 8 años (1º a 3º grado). Next.js (App Router) + TypeScript
+Fluidez lectora para escuelas: el docente asigna textos y cada chico (1º a 3º grado) los lee en voz alta
+con Nico desde una tablet o celular. Next.js (App Router) + TypeScript
 estricto + Tailwind, Supabase (Postgres, Auth, Storage) y Vercel.
 
-> Estado: **etapa 0** — estructura, calidad, CI, cabeceras de seguridad, base de datos con RLS y login
-> del adulto. La experiencia del chico arranca en la etapa 1.
+> Estado: **MVP para escuelas**.
+>
+> - **Plataforma docente** (`/docente`): organización con código de invitación, aulas, alumnos (apodo +
+>   animalito, sin datos personales), textos (pegados, o leídos de una foto/PDF con Claude y revisados por
+>   el docente), asignaciones, resultados por alumno (PPM correctas, precisión, palabras difíciles),
+>   corrección palabra por palabra, alertas y exportación CSV.
+> - **Modo aula** (`/aula/[id]`, para iPad o celular): el chico toca su animalito, elige la lectura, lee
+>   en voz alta, Nico ayuda en 3 pasos si se traba (primera sílaba → sílabas → palabra) y festeja.
+>
+> Las tablas de la etapa 0 (`familias`, `chicos`, `sesiones`…) quedan congeladas: no se usan ni se borran.
+
+## Privacidad: qué hay que saber del MVP
+
+- **Voz**: el MVP usa el reconocimiento de voz del navegador (Web Speech API). En Chrome/Safari el audio
+  lo procesa **Google o Apple**, fuera de nuestro control. Antes de usarlo con chicos reales hay que
+  informarlo en el consentimiento o cambiar a un proveedor con contrato (la interfaz
+  `SpeechToTextProvider` ya está). Si el navegador no tiene voz, el chico toca cada palabra.
+- **Audio**: no se graba ni se guarda audio. Solo se guarda qué palabra se leyó bien, mal o con ayuda.
+- **Fotos y PDFs** de textos: se procesan en memoria y no se guardan.
+- **Borrado automático**: `private.borrar_vencidos()` borra audios y archivos vencidos. En producción
+  hay que programarla con pg_cron (por ejemplo, cada noche).
+- **Referencias por grado** (PPM meta y de alerta): son **provisorias**, en
+  `src/lib/lectura/referencias.ts`; hay que validarlas con una fonoaudióloga o psicopedagoga.
 
 ## Requisitos
 
@@ -52,16 +74,19 @@ npm run build && npx playwright install chromium webkit && npm run test:e2e
 ```
 src/
   app/                    rutas (App Router)
-    adulto/               login, registro y panel del adulto (candado en (protegido)/layout.tsx)
+    docente/              login, registro y panel del docente (candado en (con-sesion)/layout.tsx)
+    aula/[id]/            modo aula: la pantalla del chico (tablet o celular)
     auth/confirm/         destino de los links de los emails
   componentes/            componentes de interfaz
   lib/
+    lectura/              motor de lectura: normalizar, sílabas, seguidor, métricas, voz del navegador
+    datos/                sesión del docente, auditoría, avatares, formatos
     env.ts                variables de entorno validadas con Zod (solo servidor)
     seguridad/            CSP, cabeceras y límite de intentos
     supabase/             clientes de Supabase para servidor y proxy
     validacion/           esquemas Zod
-    proveedores/          interfaces VisionProvider, SpeechToTextProvider, TextToSpeechProvider
-  proxy.ts                nonce + CSP por request, refresco de sesión y candado de /adulto
+    proveedores/          interfaces de proveedores + VisionClaude (fotos/PDF → texto)
+  proxy.ts                nonce + CSP por request, refresco de sesión y candado de /docente y /aula
 supabase/
   migrations/             migraciones SQL versionadas
   templates/              emails en castellano
@@ -73,9 +98,9 @@ tests/
 
 - **Claves solo en el servidor.** Ninguna variable lleva `NEXT_PUBLIC_`; el navegador nunca habla
   directo con Supabase. Ver `.env.example`.
-- **RLS activado y forzado en todas las tablas.** Cada adulto ve solo su familia; `anon` no tiene
-  permisos. El adulto no puede cambiar su email ni su id, ni crear o borrar familias. Probado en
-  `tests/rls/`.
+- **RLS activado y forzado en todas las tablas.** Cada organización ve solo lo suyo; un docente ve solo
+  las aulas que tiene asignadas y el admin, toda su organización. `anon` no tiene permisos. Las métricas
+  las calcula la base (el cliente no puede inventar PPM). Probado en `tests/rls/` (100 tests).
 - **Cabeceras:** CSP con nonce por request y `strict-dynamic` (sin `unsafe-inline` ni `unsafe-eval` en
   producción), HSTS, `X-Frame-Options: DENY` + `frame-ancestors 'none'`, `Referrer-Policy`,
   `Permissions-Policy` (cámara y micrófono solo en el propio origen), `nosniff`, COOP/CORP.

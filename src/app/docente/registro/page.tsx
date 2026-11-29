@@ -10,13 +10,13 @@ export default function Registro() {
       <header className="flex flex-col gap-2">
         <h1 className="text-3xl font-extrabold">Crear una cuenta</h1>
         <p className="text-lg text-tinta-suave">
-          La cuenta es de la persona adulta. Del chico solo vamos a pedir un apodo y el grado.
+          La cuenta es tuya, como docente. De los chicos solo vamos a pedir un apodo, el grado y un avatar.
         </p>
       </header>
       <FormularioRegistro />
       <p className="text-center text-lg">
         ¿Ya tenés cuenta?{" "}
-        <Link href="/adulto/ingresar" className="font-bold text-naranja-oscuro underline underline-offset-4">
+        <Link href="/docente/ingresar" className="font-bold text-naranja-oscuro underline underline-offset-4">
           Entrá acá
         </Link>
       </p>

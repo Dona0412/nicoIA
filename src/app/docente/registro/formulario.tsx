@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import { Aviso } from "@/componentes/aviso";
 import { BotonEnviar } from "@/componentes/boton-enviar";
 import { Campo } from "@/componentes/campo";
-import { registrarse, type EstadoFormulario } from "../acciones";
+import { registrarse, type EstadoFormulario } from "../acciones-auth";
 
 const inicial: EstadoFormulario = { estado: "inicial" };
 
@@ -49,7 +49,7 @@ export function FormularioRegistro() {
             aria-describedby={estado.errores?.soyAdulto ? "soyAdulto-error" : undefined}
             className="mt-1 size-7 shrink-0 accent-naranja"
           />
-          <span>Soy mayor de edad y la persona responsable del chico o la chica que va a usar Nico.</span>
+          <span>Soy mayor de edad y trabajo como docente o en una organización educativa.</span>
         </label>
         {estado.errores?.soyAdulto && (
           <p id="soyAdulto-error" className="text-base font-semibold text-rojo">
