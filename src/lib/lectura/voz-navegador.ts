@@ -7,6 +7,8 @@
  * Google o Apple para transcribirlo. Hay que avisarlo en el consentimiento.
  */
 
+import { ESPERA_PALABRA_PARCIAL_MS, LectorDeResultados } from "./transcripcion";
+
 interface ResultadoVoz {
   readonly isFinal: boolean;
   readonly length: number;
@@ -44,13 +46,29 @@ export function hayVozEnElNavegador(): boolean {
   return constructorDisponible() !== null;
 }
 
-export type EstadoEscucha = "escuchando" | "detenido" | "sin_permiso" | "error";
+export type EstadoEscucha =
+  "escuchando" | "detenido" | "sin_permiso" | "sin_microfono" | "sin_servicio" | "error";
+
+/**
+ * Idiomas a probar, en orden. Safari y algunos Chrome no tienen todas las
+ * variantes regionales: si el navegador rechaza una, se pasa a la siguiente.
+ */
+export const IDIOMAS_RECONOCIMIENTO = ["es-AR", "es-419", "es-US", "es-MX", "es-ES", "es"] as const;
+
+/** Reinicios seguidos sin oír nada antes de rendirse (el navegador corta solo tras un silencio). */
+const MAX_REINICIOS_SIN_RESULTADO = 20;
+/** Errores de red seguidos antes de avisar que el servicio no está disponible. */
+const MAX_ERRORES_DE_RED = 3;
 
 export class EscuchaNavegador {
   private rec: Reconocedor | null = null;
   private quiereEscuchar = false;
-  private consumidos = new Map<number, number>();
+  /** Se dejó de escuchar por un problema que ya se avisó: onend no lo tapa con "detenido". */
+  private rendido = false;
   private reintentos = 0;
+  private erroresDeRed = 0;
+  private idioma = 0;
+  private relojPendiente: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
     private readonly alOir: (texto: string) => void,
@@ -59,12 +77,15 @@ export class EscuchaNavegador {
 
   iniciar() {
     this.quiereEscuchar = true;
+    this.rendido = false;
     this.reintentos = 0;
+    this.erroresDeRed = 0;
     this.arrancar();
   }
 
   detener() {
     this.quiereEscuchar = false;
+    this.cancelarPendiente();
     try {
       this.rec?.stop();
     } catch {
@@ -73,54 +94,94 @@ export class EscuchaNavegador {
     this.alCambiarEstado("detenido");
   }
 
+  private cancelarPendiente() {
+    if (this.relojPendiente) clearTimeout(this.relojPendiente);
+    this.relojPendiente = null;
+  }
+
+  private entregar(palabras: string[]) {
+    if (palabras.length > 0) this.alOir(palabras.join(" "));
+  }
+
+  private rendirse(estado: EstadoEscucha) {
+    this.quiereEscuchar = false;
+    this.rendido = true;
+    this.cancelarPendiente();
+    this.alCambiarEstado(estado);
+  }
+
   private arrancar() {
     const Ctor = constructorDisponible();
     if (!Ctor) {
-      this.alCambiarEstado("error");
+      this.rendirse("error");
       return;
     }
     // Un reconocedor nuevo por tanda: Safari se porta mejor así.
     const rec = new Ctor();
-    rec.lang = "es-AR";
+    rec.lang = IDIOMAS_RECONOCIMIENTO[this.idioma]!;
     rec.continuous = true;
     rec.interimResults = true;
     rec.maxAlternatives = 1;
-    this.consumidos = new Map();
+    const lector = new LectorDeResultados();
+    this.cancelarPendiente();
 
     rec.onstart = () => {
-      this.reintentos = 0;
+      if (this.rec !== rec) return;
       this.alCambiarEstado("escuchando");
     };
     rec.onresult = (e) => {
-      for (let i = e.resultIndex; i < e.results.length; i++) {
+      if (this.rec !== rec) return;
+      this.reintentos = 0;
+      this.erroresDeRed = 0;
+      const resultados = [];
+      for (let i = 0; i < e.results.length; i++) {
         const r = e.results[i]!;
-        const tokens = (r[0]?.transcript ?? "").trim().split(/\s+/).filter(Boolean);
-        // En los resultados parciales, la última palabra todavía puede cambiar: la esperamos.
-        const usables = r.isFinal ? tokens.length : Math.max(0, tokens.length - 1);
-        const previos = this.consumidos.get(i) ?? 0;
-        if (usables > previos) {
-          this.alOir(tokens.slice(previos, usables).join(" "));
-          this.consumidos.set(i, usables);
-        }
+        resultados.push({ texto: r[0]?.transcript ?? "", final: r.isFinal });
+      }
+      this.cancelarPendiente();
+      this.entregar(lector.procesar(resultados, e.resultIndex));
+      if (lector.hayPendiente) {
+        // Si la última palabra no cambia en un rato, el chico la terminó de decir.
+        this.relojPendiente = setTimeout(() => {
+          this.relojPendiente = null;
+          if (this.rec === rec) this.entregar(lector.liberarPendiente());
+        }, ESPERA_PALABRA_PARCIAL_MS);
       }
     };
     rec.onerror = (e) => {
-      if (e.error === "not-allowed" || e.error === "service-not-allowed") {
-        this.quiereEscuchar = false;
-        this.alCambiarEstado("sin_permiso");
+      if (this.rec !== rec) return;
+      switch (e.error) {
+        case "not-allowed":
+        case "service-not-allowed":
+          this.rendirse("sin_permiso");
+          break;
+        case "audio-capture":
+          this.rendirse("sin_microfono");
+          break;
+        case "language-not-supported":
+          // Probamos con otra variante del castellano en el próximo arranque.
+          if (this.idioma < IDIOMAS_RECONOCIMIENTO.length - 1) this.idioma++;
+          else this.rendirse("sin_servicio");
+          break;
+        case "network":
+          // Brave, Chromium y otros navegadores sin el servicio de Google fallan siempre así.
+          if (++this.erroresDeRed >= MAX_ERRORES_DE_RED) this.rendirse("sin_servicio");
+          break;
+        // "no-speech" y "aborted": se reintenta en onend.
       }
-      // "no-speech", "aborted" y "network": se reintenta en onend.
     };
     rec.onend = () => {
       if (this.rec !== rec) return;
-      if (this.quiereEscuchar && this.reintentos < 20) {
+      // Lo que quedó retenido ya no va a cambiar.
+      this.cancelarPendiente();
+      this.entregar(lector.liberarPendiente());
+      if (this.quiereEscuchar && this.reintentos < MAX_REINICIOS_SIN_RESULTADO) {
         // El navegador corta solo después de un silencio: volvemos a escuchar.
         this.reintentos++;
-        setTimeout(() => this.quiereEscuchar && this.arrancar(), 200);
+        setTimeout(() => this.quiereEscuchar && this.rec === rec && this.arrancar(), 200);
       } else if (this.quiereEscuchar) {
-        this.quiereEscuchar = false;
-        this.alCambiarEstado("error");
-      } else {
+        this.rendirse("error");
+      } else if (!this.rendido) {
         this.alCambiarEstado("detenido");
       }
     };
@@ -128,7 +189,7 @@ export class EscuchaNavegador {
     try {
       rec.start();
     } catch {
-      this.alCambiarEstado("error");
+      this.rendirse("error");
     }
   }
 }

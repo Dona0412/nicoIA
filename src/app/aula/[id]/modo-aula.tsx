@@ -79,6 +79,7 @@ export function ModoAula({
   const seguidor = useRef<SeguidorLectura | null>(null);
   const escuchador = useRef<EscuchaNavegador | null>(null);
   const silenciado = useRef(false);
+  const turnoDeNico = useRef(0);
   const inicio = useRef(0);
   const usoVoz = useRef(false);
   const ultimaPista = useRef(0);
@@ -96,12 +97,18 @@ export function ModoAula({
   }, []);
 
   const hablar = useCallback(async (frase: string) => {
+    // Cada frase tiene su número: si Nico empieza otra antes de que venza el
+    // margen de la anterior, ese margen no debe reabrir el micrófono.
+    const turno = ++turnoDeNico.current;
     silenciado.current = true;
     setHablando(true);
     await decir(frase);
+    if (turno !== turnoDeNico.current) return;
     setHablando(false);
     // Un margen para que el micrófono no tome el final de la voz de Nico.
-    setTimeout(() => (silenciado.current = false), 400);
+    setTimeout(() => {
+      if (turno === turnoDeNico.current) silenciado.current = false;
+    }, 400);
   }, []);
 
   const refrescar = useCallback(() => {
@@ -651,6 +658,13 @@ function EstadoMicrofono({
   } else if (escucha === "sin_permiso") {
     titulo = "No me dejaron usar el micrófono.";
     detalle = "La seño puede darle permiso en el navegador. Mientras, tocá cada palabra.";
+  } else if (escucha === "sin_microfono") {
+    titulo = "No encuentro el micrófono.";
+    detalle =
+      "Revisá que el dispositivo tenga micrófono y que no lo esté usando otra app. Mientras, tocá cada palabra.";
+  } else if (escucha === "sin_servicio") {
+    titulo = "En este navegador no puedo escucharte.";
+    detalle = "Probá con Chrome o Safari (en Brave y Firefox no funciona). Mientras, tocá cada palabra.";
   } else if (escucha === "error") {
     titulo = "El micrófono se cortó.";
     detalle = "Tocá el micrófono de nuevo, o tocá cada palabra.";
