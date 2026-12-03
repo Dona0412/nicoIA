@@ -1,0 +1,39 @@
+@import "tailwindcss";
+
+/* Paleta cálida. Todas las combinaciones texto/fondo usadas cumplen WCAG AA (≥ 4.5:1). */
+@theme {
+  --color-crema: #fff8ee;
+  --color-tinta: #2b2118;
+  --color-tinta-suave: #5c4a3a;
+  --color-naranja: #b8420a;
+  --color-naranja-oscuro: #8f3307;
+  --color-verde: #1d6b3a;
+  --color-rojo: #a3201b;
+  --color-borde: #d9c6ad;
+  --font-sans: var(--font-nunito), ui-rounded, "Segoe UI", system-ui, sans-serif;
+}
+
+html {
+  background: var(--color-crema);
+  color: var(--color-tinta);
+  -webkit-text-size-adjust: 100%;
+}
+
+/* Foco siempre visible y con buen contraste, también con teclado en tablets. */
+:focus-visible {
+  outline: 4px solid var(--color-tinta);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* Respetar a quien pide menos movimiento. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
